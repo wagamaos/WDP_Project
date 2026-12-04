@@ -52,6 +52,7 @@ export function stockLabel(reward) {
 
 // Label for the redeem button, given the user's points.
 export function redeemState(reward, points) {
+  if (reward.donatedByMe) return { canRedeem: false, label: 'You donated this' };
   if (!isInStock(reward)) return { canRedeem: false, label: 'Out of stock' };
   if (points < reward.cost) return { canRedeem: false, label: `Need ${reward.cost - points} more points` };
   return { canRedeem: true, label: `Redeem for ${reward.cost} points` };

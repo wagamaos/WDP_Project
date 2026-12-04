@@ -226,6 +226,10 @@
     });
   }
 
+  function sameEmail(a, b) {
+    return Boolean(a && b) && String(a).toLowerCase() === String(b).toLowerCase();
+  }
+
   function requireUser() {
     var email = window.localStorage.getItem(SESSION_KEY);
     var user = email ? findUser(email) : null;
@@ -604,14 +608,21 @@
       }));
     },
     listRewards: function () {
+      var email = window.localStorage.getItem(SESSION_KEY);
       return Promise.resolve(clone(state.rewards.filter(function (reward) {
         return reward.stock === null || reward.stock > 0;
-      })));
+      })).map(function (reward) {
+        // Tell the viewer whether they donated it without exposing the donor's email.
+        reward.donatedByMe = sameEmail(reward.donorEmail, email);
+        delete reward.donorEmail;
+        return reward;
+      }));
     },
     redeemReward: function (rewardId) {
       return requireUser().then(function (user) {
         var reward = state.rewards.find(function (item) { return item.id === rewardId; });
         if (!reward) return Promise.reject(new Error('Reward not found.'));
+        if (sameEmail(reward.donorEmail, user.email)) return Promise.reject(new Error('You cannot redeem a reward you donated.'));
         if (reward.stock !== null && reward.stock < 1) return Promise.reject(new Error('This reward is out of stock.'));
         if (user.points < reward.cost) return Promise.reject(new Error('You do not have enough points.'));
         user.points -= reward.cost;
@@ -641,6 +652,7 @@
           stock: 1,
           collectionDetails: 'Collect from ' + details.schoolOffice,
           donatedBy: user.name,
+          donorEmail: user.email,
           donatedAt: todayIso(),
           image: null
         };
